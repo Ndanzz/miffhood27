@@ -5,7 +5,7 @@ interface FeatureCard { href: string; title: string; subtitle: string; icon: "qu
 const FITUR_ISLAMI: FeatureCard[] = [
   { href: "/islamic/quran", title: "Al-Qur\x27an Digital", subtitle: "Baca 114 surah lengkap dengan audio & terjemahan", icon: "quran" },
   { href: "/tajwid", title: "Tahsin Al-Qur\x27an", subtitle: "Panduan makhorijul huruf & hukum bacaan tajwid", icon: "tahsin" },
-  { href: "/utilitas", title: "Kumpulan Do\x27a", subtitle: "Doa harian pilihan lengkap dengan tulisan Arab & Latin", icon: "doa" },
+  { href: "/utilitas", title: "Tahlil dan Doa-Doa", subtitle: "Susunan tahlil, dzikir, dan doa-doa pilihan lengkap", icon: "doa" },
   { href: "/utilitas", title: "Arah Kiblat & Sholat", subtitle: "Kompas penunjuk Ka\x27bah & jadwal sholat otomatis", icon: "qiblat" }
 ];
 function FeatureIcon({ type }: { type: FeatureCard["icon"] }) {
@@ -83,7 +83,7 @@ export default function HomePage() {
       <section className="space-y-3">
         <div>
           <h2 className="text-base font-bold text-white">Fitur Islami</h2>
-          <p className="text-xs text-slate-400">Akses Al-Qur\x27an, tahsin, doa harian, dan penunjuk arah Kiblat.</p>
+          <p className="text-xs text-slate-400">Akses Al-Qur\x27an, tahsin, tahlil dan doa-doa, serta penunjuk arah Kiblat.</p>
         </div>
         <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
           {FITUR_ISLAMI.map((item) => (
