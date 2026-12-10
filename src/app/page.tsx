@@ -5,7 +5,7 @@ interface FeatureCard { href: string; title: string; subtitle: string; icon: "qu
 const FITUR_ISLAMI: FeatureCard[] = [
   { href: "/islamic/quran", title: "Al-Qur\x27an Digital", subtitle: "Baca 114 surah lengkap dengan audio & terjemahan", icon: "quran" },
   { href: "/tajwid", title: "Tahsin Al-Qur\x27an", subtitle: "Panduan makhorijul huruf & hukum bacaan tajwid", icon: "tahsin" },
-  { href: "/utilitas", title: "Tahlil dan Doa-Doa", subtitle: "Susunan tahlil, dzikir, dan doa-doa pilihan lengkap", icon: "doa" },
+  { href: "/tahlil-doa", title: "Tahlil dan Doa-Doa", subtitle: "Susunan tahlil, dzikir, dan doa-doa pilihan lengkap", icon: "doa" },
   { href: "/utilitas", title: "Arah Kiblat & Sholat", subtitle: "Kompas penunjuk Ka\x27bah & jadwal sholat otomatis", icon: "qiblat" }
 ];
 function FeatureIcon({ type }: { type: FeatureCard["icon"] }) {
