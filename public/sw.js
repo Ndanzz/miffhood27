@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = "miffhood27-v2";
+const CACHE_NAME = "miffhood27-v2";
 const PRECACHE_URLS = [
   "/",
   "/manifest.json",
@@ -109,4 +109,9 @@ self.addEventListener("fetch", (event) => {
       return cached || networkFetch;
     })
   );
+});
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
