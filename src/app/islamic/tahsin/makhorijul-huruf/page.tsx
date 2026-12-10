@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase/client";
+import { createClient } from "@/lib/supabase/client";
 import { loadTrackerState, recordReadingProgress, toggleBookmarkEntry } from "@/lib/readingTracker";
 interface MakhrojRow { id: string | number; nomor?: number; nama?: string; title?: string; bagian?: string; category?: string; huruf?: string; letters?: string; keterangan?: string; description?: string; [key: string]: unknown; }
 const CACHE_KEY = "miffhood27_supabase_makhorijul_huruf_v1";
@@ -13,6 +13,7 @@ export default function MakhorijulHurufPage() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
   useEffect(() => {
+    const supabase = createClient();
     const syncBookmarks = () => { const s = loadTrackerState(); setBookmarkedIds(s.bookmarks.map((b) => b.id)); };
     syncBookmarks();
     window.addEventListener("miffhood27:tracker-updated", syncBookmarks);
