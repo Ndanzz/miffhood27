@@ -1,170 +1,66 @@
 "use client";
-
 import React, { useEffect, useState } from "react";
-import {
-  loadTrackerState,
-  recordReadingProgress,
-  toggleBookmarkEntry,
-} from "@/lib/readingTracker";
-
-interface MakhrojItem {
-  id: string | number;
-  nomor: number;
-  nama: string;
-  bagian: string;
-  huruf: string;
-  keterangan: string;
-}
-
-const MAKHROJ_ITEMS: MakhrojItem[] = [
-  {
-    id: 1,
-    nomor: 1,
-    nama: "Al-Jauf (Rongga Mulut & Tenggorokan)",
-    bagian: "Muqoddar",
-    huruf: "ا ، و ، ي (Mad)",
-    keterangan: "Tempat kaluarna huruf mad anu tilu dina kaayaan pareum/panjang.",
-  },
-  {
-    id: 2,
-    nomor: 2,
-    nama: "Aqshal Halqi (Pangkal Tenggorokan)",
-    bagian: "Al-Halq",
-    huruf: "ء ، هـ",
-    keterangan: "Kaluar ti pangkal tikoro pangjerona.",
-  },
-  {
-    id: 3,
-    nomor: 3,
-    nama: "Wasthul Halqi (Tengah Tenggorokan)",
-    bagian: "Al-Halq",
-    huruf: "ع ، ح",
-    keterangan: "Kaluar ti tengah-tengah tikoro.",
-  },
-  {
-    id: 17,
-    nomor: 17,
-    nama: "Al-Khaisyum (Pangkal Hidung)",
-    bagian: "Muqoddar",
-    huruf: "Ghunnah (نّ ، مّ)",
-    keterangan: "Sora dengung anu kaluar tina pangkal irung.",
-  },
-];
-
+import { supabase } from "@/lib/supabase/client";
+import { loadTrackerState, recordReadingProgress, toggleBookmarkEntry } from "@/lib/readingTracker";
+interface MakhrojRow { id: string | number; nomor?: number; nama?: string; title?: string; bagian?: string; category?: string; huruf?: string; letters?: string; keterangan?: string; description?: string; [key: string]: unknown; }
+const CACHE_KEY = "miffhood27_supabase_makhorijul_huruf_v1";
+function readCache(): MakhrojRow[] { if (typeof window === "undefined") return []; try { const r = window.localStorage.getItem(CACHE_KEY); if (!r) return []; const d = JSON.parse(r) as { data?: MakhrojRow[] }; return Array.isArray(d.data) ? d.data : []; } catch { return []; } }
+function writeCache(rows: MakhrojRow[]): void { if (typeof window === "undefined") return; try { window.localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: Date.now(), data: rows })); } catch {} }
 export default function MakhorijulHurufPage() {
+  const [items, setItems] = useState<MakhrojRow[]>(() => readCache());
+  const [loading, setLoading] = useState<boolean>(true);
+  const [offlineMode, setOfflineMode] = useState<boolean>(false);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
-
   useEffect(() => {
-    const syncBookmarks = () => {
-      const state = loadTrackerState();
-      setBookmarkedIds(state.bookmarks.map((b) => b.id));
-    };
-
+    const syncBookmarks = () => { const s = loadTrackerState(); setBookmarkedIds(s.bookmarks.map((b) => b.id)); };
     syncBookmarks();
     window.addEventListener("miffhood27:tracker-updated", syncBookmarks);
-
-    const hash = window.location.hash.replace(/^#/, "");
-    if (hash) {
-      setActiveId(hash);
-      const timer = window.setTimeout(() => {
-        document.getElementById(hash)?.scrollIntoView({
-          behavior: "smooth",
-          block: "start",
-        });
-      }, 120);
-      return () => {
-        window.clearTimeout(timer);
-        window.removeEventListener("miffhood27:tracker-updated", syncBookmarks);
-      };
+    let active = true;
+    async function loadRows() {
+      const cached = readCache();
+      if (cached.length > 0 && active) setItems(cached);
+      if (typeof navigator !== "undefined" && !navigator.onLine) { if (active) { setOfflineMode(true); setLoading(false); } return; }
+      try {
+        const { data, error } = await supabase.from("makhorijul_huruf").select("*");
+        if (error) throw error;
+        if (active && Array.isArray(data) && data.length > 0) {
+          const sorted = [...(data as MakhrojRow[])].sort((a, b) => Number(a.nomor ?? 9999) - Number(b.nomor ?? 9999));
+          setItems(sorted); writeCache(sorted); setOfflineMode(false);
+        }
+      } catch { if (active) setOfflineMode(true); } finally { if (active) setLoading(false); }
     }
-
-    return () => {
-      window.removeEventListener("miffhood27:tracker-updated", syncBookmarks);
-    };
+    loadRows();
+    const hash = window.location.hash.replace(/^#/, "");
+    if (hash) { setActiveId(hash); const t = window.setTimeout(() => document.getElementById(hash)?.scrollIntoView({ behavior: "smooth", block: "start" }), 180); return () => { active = false; window.clearTimeout(t); window.removeEventListener("miffhood27:tracker-updated", syncBookmarks); }; }
+    return () => { active = false; window.removeEventListener("miffhood27:tracker-updated", syncBookmarks); };
   }, []);
-
-  function handleSelectMakhroj(item: MakhrojItem) {
-    const entryId = `makhraj-${item.nomor}`;
-    setActiveId(entryId);
-    recordReadingProgress({
-      id: entryId,
-      module: "makhorijul-huruf",
-      title: `No. ${item.nomor} — ${item.nama}`,
-      subtitle: item.huruf,
-      href: "/islamic/tahsin/makhorijul-huruf",
-      anchorId: entryId,
-    });
+  function meta(item: MakhrojRow, idx: number) {
+    const num = item.nomor ?? idx + 1;
+    const nama = String(item.nama ?? item.title ?? `Makhraj ${num}`);
+    const bagian = String(item.bagian ?? item.category ?? "Makhorijul Huruf");
+    const huruf = String(item.huruf ?? item.letters ?? "");
+    const keterangan = String(item.keterangan ?? item.description ?? "");
+    const entryId = `makhraj-${item.id ?? num}`;
+    return { num, nama, bagian, huruf, keterangan, entryId };
   }
-
-  function handleToggleBookmark(
-    e: React.MouseEvent<HTMLButtonElement>,
-    item: MakhrojItem
-  ) {
-    e.stopPropagation();
-    const entryId = `makhraj-${item.nomor}`;
-    toggleBookmarkEntry({
-      id: entryId,
-      module: "makhorijul-huruf",
-      title: `No. ${item.nomor} — ${item.nama}`,
-      subtitle: item.huruf,
-      href: "/islamic/tahsin/makhorijul-huruf",
-      anchorId: entryId,
-    });
+  function onSelect(item: MakhrojRow, idx: number) {
+    const m = meta(item, idx); setActiveId(m.entryId);
+    recordReadingProgress({ id: m.entryId, module: "makhorijul-huruf", title: `No. ${m.num} — ${m.nama}`, subtitle: m.huruf || m.bagian, href: "/islamic/tahsin/makhorijul-huruf", anchorId: m.entryId });
   }
-
+  function onBookmark(e: React.MouseEvent<HTMLButtonElement>, item: MakhrojRow, idx: number) {
+    e.stopPropagation(); const m = meta(item, idx);
+    toggleBookmarkEntry({ id: m.entryId, module: "makhorijul-huruf", title: `No. ${m.num} — ${m.nama}`, subtitle: m.huruf || m.bagian, href: "/islamic/tahsin/makhorijul-huruf", anchorId: m.entryId });
+  }
   return (
-    <div className="space-y-3 p-4">
-      {MAKHROJ_ITEMS.map((item) => {
-        const entryId = `makhraj-${item.nomor}`;
-        const isSelected = activeId === entryId;
-        const isBookmarked = bookmarkedIds.includes(entryId);
-
-        return (
-          <article
-            key={item.id}
-            id={entryId}
-            onClick={() => handleSelectMakhroj(item)}
-            className={`scroll-mt-24 cursor-pointer rounded-2xl border p-4 text-white transition ${
-              isSelected
-                ? "border-emerald-400 bg-emerald-950/50"
-                : "border-slate-800 bg-slate-900/80 hover:border-slate-700"
-            }`}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <span className="text-xs font-bold text-emerald-400">
-                  No. {item.nomor} • {item.bagian}
-                </span>
-                <h2 className="mt-0.5 text-sm font-bold text-slate-100">
-                  {item.nama}
-                </h2>
-              </div>
-
-              <button
-                type="button"
-                onClick={(e) => handleToggleBookmark(e, item)}
-                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
-                  isBookmarked
-                    ? "bg-emerald-600 text-white"
-                    : "bg-slate-800 text-slate-300 hover:bg-slate-700"
-                }`}
-              >
-                {isBookmarked ? "Tersimpan" : "Simpan"}
-              </button>
-            </div>
-
-            <p
-              dir="rtl"
-              className="mt-2 font-serif text-base font-bold text-emerald-200"
-            >
-              {item.huruf}
-            </p>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
-              {item.keterangan}
-            </p>
-          </article>
-        );
+    <div className="mx-auto max-w-4xl space-y-3 px-4 py-5 text-white">
+      <div className="flex items-center justify-between gap-2 text-xs text-slate-300">
+        <span>{loading && items.length === 0 ? "Memuat data Makhorijul Huruf..." : `Menampilkan ${items.length} data Makhorijul Huruf`}</span>
+        {offlineMode && <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300">Cache Offline</span>}
+      </div>
+      {items.map((item, idx) => {
+        const m = meta(item, idx); const sel = activeId === m.entryId; const bm = bookmarkedIds.includes(m.entryId);
+        return (<article key={String(item.id ?? m.entryId)} id={m.entryId} onClick={() => onSelect(item, idx)} className={`scroll-mt-24 cursor-pointer rounded-2xl border p-4 transition ${sel ? "border-emerald-400 bg-emerald-950/50" : "border-slate-800 bg-slate-900/80 hover:border-slate-700"}`}><div className="flex items-start justify-between gap-3"><div><span className="text-xs font-bold text-emerald-400">No. {m.num} • {m.bagian}</span><h2 className="mt-0.5 text-sm font-bold text-slate-100">{m.nama}</h2></div><button type="button" onClick={(e) => onBookmark(e, item, idx)} className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${bm ? "bg-emerald-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`}>{bm ? "Tersimpan" : "Simpan"}</button></div>{m.huruf && <p dir="rtl" className="mt-2 font-serif text-base font-bold text-emerald-200">{m.huruf}</p>}{m.keterangan && <p className="mt-1.5 text-xs leading-relaxed text-slate-300">{m.keterangan}</p>}</article>);
       })}
     </div>
   );
