@@ -3,18 +3,20 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { loadTrackerState } from "@/lib/readingTracker";
 interface SavedEntry { id: string; title: string; subtitle?: string; href: string; anchorId?: string; }
-interface MenuShortcut { href: string; title: string; subtitle: string; badge: string; }
-const MENU_SHORTCUTS: MenuShortcut[] = [
-  { href: "/tajwid", title: "Kitab Tajwid", subtitle: "Hukum bacaan Al-Qur\x27an, qoidah, dan contoh latihan.", badge: "49 Bab" },
-  { href: "/makhraj", title: "Makhorijul Huruf", subtitle: "17 titik keluar huruf hijaiyah, qoidah Arab & Sunda, serta contoh.", badge: "17 Makhraj" },
-  { href: "/sifatul-huruf", title: "Sifatul Huruf", subtitle: "Sifat-sifat huruf hijaiyah untuk ketepatan pelafalan.", badge: "Sifat Huruf" },
-  { href: "/utilitas", title: "Utilitas Harian", subtitle: "Tasbih dzikir offline, penanda bacaan terakhir, & materi tersimpan.", badge: "Offline" }
+interface MenuItem { href: string; title: string; subtitle: string; tag: string; }
+const ALL_MENUS: MenuItem[] = [
+  { href: "/islamic/quran", title: "Al-Qur\x27an", subtitle: "Bacaan & penelusuran surah Al-Qur\x27an.", tag: "Al-Qur\x27an" },
+  { href: "/tajwid", title: "Kitab Tajwid", subtitle: "Hukum bacaan Al-Qur\x27an, qoidah, dan contoh latihan.", tag: "49 Bab" },
+  { href: "/makhraj", title: "Makhorijul Huruf", subtitle: "17 titik keluar huruf hijaiyah, qoidah Arab & Sunda, serta contoh.", tag: "17 Makhraj" },
+  { href: "/sifatul-huruf", title: "Sifatul Huruf", subtitle: "Sifat-sifat huruf hijaiyah untuk ketepatan pelafalan.", tag: "Sifat Huruf" },
+  { href: "/islamic/tahsin", title: "Pusat Tahsin", subtitle: "Akses keseluruhan modul tahsin dan pembelajaran Islam.", tag: "Tahsin" },
+  { href: "/utilitas", title: "Utilitas Harian", subtitle: "Tasbih dzikir offline, penanda bacaan terakhir, & materi tersimpan.", tag: "Offline" }
 ];
 function parseEntry(raw: unknown, fallbackId: string): SavedEntry | null {
   if (!raw || typeof raw !== "object") return null;
   const obj = raw as Record<string, unknown>;
   const title = typeof obj.title === "string" && obj.title.trim() ? obj.title : "";
-  const href = typeof obj.href === "string" && obj.href.trim() ? obj.href : "/tajwid";
+  const href = typeof obj.href === "string" && obj.href.trim() ? obj.href : "/islamic/quran";
   if (!title) return null;
   return {
     id: typeof obj.id === "string" && obj.id ? obj.id : fallbackId,
@@ -60,17 +62,17 @@ export default function HomePage() {
     <div className="mx-auto max-w-4xl space-y-5 px-4 py-5 text-white">
       <header className="space-y-1">
         <h1 className="text-xl font-bold tracking-tight text-white">miffhood27</h1>
-        <p className="text-xs text-slate-300">Kitab Tajwid, Makhorijul Huruf, Sifatul Huruf &amp; Utilitas Harian Offline</p>
+        <p className="text-xs text-slate-300">Al-Qur\x27an, Kitab Tajwid, Makhorijul Huruf, Sifatul Huruf &amp; Utilitas Harian Offline</p>
       </header>
-      <section aria-label="Menu Utama" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {MENU_SHORTCUTS.map((menu) => (
+      <section aria-label="Daftar Menu" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {ALL_MENUS.map((menu) => (
           <Link key={menu.href} href={menu.href} className="group flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900/85 p-4 transition hover:border-emerald-500/60 hover:bg-slate-900">
             <div className="flex items-start justify-between gap-2">
               <h2 className="text-sm font-bold text-slate-100 group-hover:text-emerald-300">{menu.title}</h2>
-              <span className="shrink-0 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">{menu.badge}</span>
+              <span className="shrink-0 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">{menu.tag}</span>
             </div>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-300">{menu.subtitle}</p>
-            <span className="mt-3 text-[11px] font-semibold text-emerald-400">Buka modul →</span>
+            <span className="mt-3 text-[11px] font-semibold text-emerald-400">Buka menu →</span>
           </Link>
         ))}
       </section>
@@ -82,7 +84,7 @@ export default function HomePage() {
             {lastRead.subtitle && <p className="mt-0.5 text-xs text-slate-300">{lastRead.subtitle}</p>}
           </Link>
         ) : (
-          <p className="text-xs leading-relaxed text-emerald-100/90">Belum ada bacaan yang ditandai. Buka salah satu bab Tajwid, Makhorijul Huruf, atau Sifatul Huruf untuk menyimpan penanda otomatis.</p>
+          <p className="text-xs leading-relaxed text-emerald-100/90">Belum ada bacaan yang ditandai. Buka Al-Qur\x27an, Kitab Tajwid, Makhorijul Huruf, atau Sifatul Huruf untuk menyimpan penanda otomatis.</p>
         )}
       </section>
       <section className="space-y-3">
