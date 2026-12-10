@@ -1,164 +1,110 @@
-﻿'use client';
-
-import React, { useState } from 'react';
-import Link from 'next/link';
-import {
-  BookOpen,
-  Sparkles,
-  Compass,
-  UtensilsCrossed,
-  Clock,
-  ChevronRight,
-  MoonStar,
-  Mic,
-} from 'lucide-react';
-
+"use client";
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { loadTrackerState } from "@/lib/readingTracker";
+interface SavedEntry { id: string; title: string; subtitle?: string; href: string; anchorId?: string; }
+interface MenuShortcut { href: string; title: string; subtitle: string; badge: string; }
+const MENU_SHORTCUTS: MenuShortcut[] = [
+  { href: "/tajwid", title: "Kitab Tajwid", subtitle: "Hukum bacaan Al-Qur\x27an, qoidah, dan contoh latihan.", badge: "49 Bab" },
+  { href: "/makhraj", title: "Makhorijul Huruf", subtitle: "17 titik keluar huruf hijaiyah, qoidah Arab & Sunda, serta contoh.", badge: "17 Makhraj" },
+  { href: "/sifatul-huruf", title: "Sifatul Huruf", subtitle: "Sifat-sifat huruf hijaiyah untuk ketepatan pelafalan.", badge: "Sifat Huruf" },
+  { href: "/utilitas", title: "Utilitas Harian", subtitle: "Tasbih dzikir offline, penanda bacaan terakhir, & materi tersimpan.", badge: "Offline" }
+];
+function parseEntry(raw: unknown, fallbackId: string): SavedEntry | null {
+  if (!raw || typeof raw !== "object") return null;
+  const obj = raw as Record<string, unknown>;
+  const title = typeof obj.title === "string" && obj.title.trim() ? obj.title : "";
+  const href = typeof obj.href === "string" && obj.href.trim() ? obj.href : "/tajwid";
+  if (!title) return null;
+  return {
+    id: typeof obj.id === "string" && obj.id ? obj.id : fallbackId,
+    title,
+    subtitle: typeof obj.subtitle === "string" ? obj.subtitle : undefined,
+    href,
+    anchorId: typeof obj.anchorId === "string" ? obj.anchorId : undefined,
+  };
+}
 export default function HomePage() {
-  const [logoError, setLogoError] = useState(false);
-
-  const islamicMenus = [
-    {
-      title: "Al-Qur'an Digital",
-      description: 'Baca 114 surah lengkap dengan audio & terjemahan',
-      href: '/islamic/quran',
-      icon: BookOpen,
-      colorBg: 'bg-emerald-50 dark:bg-emerald-950/60',
-      colorText: 'text-emerald-600 dark:text-emerald-400',
-      borderHover: 'hover:border-emerald-500',
-    },
-    {
-      title: "Tahsin Al-Qur'an",
-      description: 'Panduan makharijul huruf & hukum bacaan tajwid',
-      href: '/islamic/tahsin',
-      icon: Mic,
-      colorBg: 'bg-sky-50 dark:bg-sky-950/60',
-      colorText: 'text-sky-600 dark:text-sky-400',
-      borderHover: 'hover:border-sky-500',
-    },
-    {
-      title: "Kumpulan Do'a",
-      description: 'Doa harian pilihan lengkap dengan tulisan Arab & Latin',
-      href: '/islamic/doa',
-      icon: Sparkles,
-      colorBg: 'bg-amber-50 dark:bg-amber-950/60',
-      colorText: 'text-amber-600 dark:text-amber-400',
-      borderHover: 'hover:border-amber-500',
-    },
-    {
-      title: 'Arah Kiblat & Sholat',
-      description: "Kompas penunjuk Ka'bah & jadwal sholat otomatis",
-      href: '/islamic/kiblat',
-      icon: Compass,
-      colorBg: 'bg-teal-50 dark:bg-teal-950/60',
-      colorText: 'text-teal-600 dark:text-teal-400',
-      borderHover: 'hover:border-teal-500',
-    },
-  ];
-
+  const [tab, setTab] = useState<"riwayat" | "tersimpan">("riwayat");
+  const [lastRead, setLastRead] = useState<SavedEntry | null>(null);
+  const [history, setHistory] = useState<SavedEntry[]>([]);
+  const [bookmarks, setBookmarks] = useState<SavedEntry[]>([]);
+  useEffect(() => {
+    const syncState = () => {
+      try {
+        const rawState = loadTrackerState() as unknown as Record<string, unknown>;
+        const rawLast = rawState.lastRead ?? rawState.last_read ?? rawState.current ?? (Array.isArray(rawState.history) ? rawState.history[0] : null);
+        setLastRead(parseEntry(rawLast, "last-read"));
+        const rawHistory = Array.isArray(rawState.history) ? rawState.history : [];
+        const histList: SavedEntry[] = [];
+        rawHistory.forEach((item, idx) => {
+          const parsed = parseEntry(item, `hist-${idx}`);
+          if (parsed) histList.push(parsed);
+        });
+        setHistory(histList);
+        const rawBookmarks = Array.isArray(rawState.bookmarks) ? rawState.bookmarks : [];
+        const bmList: SavedEntry[] = [];
+        rawBookmarks.forEach((item, idx) => {
+          const parsed = parseEntry(item, `bm-${idx}`);
+          if (parsed) bmList.push(parsed);
+        });
+        setBookmarks(bmList);
+      } catch {}
+    };
+    syncState();
+    window.addEventListener("miffhood27:tracker-updated", syncState);
+    return () => window.removeEventListener("miffhood27:tracker-updated", syncState);
+  }, []);
+  const activeList = tab === "riwayat" ? history : bookmarks;
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 pb-24 transition-colors duration-300">
-      {/* Header Utama dengan Logo */}
-      <header className="bg-gradient-to-br from-emerald-600 via-teal-600 to-teal-700 dark:from-emerald-900 dark:via-teal-900 dark:to-slate-900 text-white px-5 pt-8 pb-11 rounded-b-3xl shadow-md">
-        <div className="max-w-4xl mx-auto flex items-center justify-between gap-4">
-          <div className="space-y-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-white/15 backdrop-blur-sm px-3 py-1 rounded-full">
-              <MoonStar className="w-3.5 h-3.5 text-amber-200" />
-              miffhood27
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight pt-1">
-              Assalamu&apos;alaikum
-            </h1>
-            <p className="text-xs sm:text-sm text-emerald-100 max-w-md">
-            </p>
-          </div>
-
-          {/* Container Logo Aplikasi */}
-          <div className="shrink-0">
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/95 dark:bg-slate-900/90 p-1.5 shadow-lg border-2 border-white/30 flex items-center justify-center overflow-hidden">
-              {!logoError ? (
-                <img
-                  src="/logo.png"
-                  alt="Logo miffhood27"
-                  onError={() => setLogoError(true)}
-                  className="w-full h-full object-contain rounded-xl"
-                />
-              ) : (
-                <div className="w-full h-full rounded-xl bg-emerald-600 flex flex-col items-center justify-center text-white">
-                  <MoonStar className="w-7 h-7 text-amber-300" />
-                  <span className="text-[9px] font-extrabold tracking-wider mt-0.5">
-                    MH27
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+    <div className="mx-auto max-w-4xl space-y-5 px-4 py-5 text-white">
+      <header className="space-y-1">
+        <h1 className="text-xl font-bold tracking-tight text-white">miffhood27</h1>
+        <p className="text-xs text-slate-300">Kitab Tajwid, Makhorijul Huruf, Sifatul Huruf &amp; Utilitas Harian Offline</p>
       </header>
-
-      {/* Konten Utama */}
-      <main className="max-w-4xl mx-auto px-4 -mt-5 space-y-7">
-        {/* Banner Cepat Arah Kiblat & Jadwal Sholat */}
-        <Link
-          href="/islamic/kiblat"
-          className="block bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl p-4 shadow-sm hover:border-teal-500 transition group"
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3.5">
-              <div className="p-3 rounded-xl bg-teal-50 dark:bg-teal-950/70 text-teal-600 dark:text-teal-400">
-                <Clock className="w-6 h-6" />
-              </div>
-              <div>
-                <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">
-                  Cek Jadwal Sholat &amp; Arah Kiblat
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Akurat sesuai koordinat lokasi GPS Anda sekarang
-                </p>
-              </div>
+      <section aria-label="Menu Utama" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {MENU_SHORTCUTS.map((menu) => (
+          <Link key={menu.href} href={menu.href} className="group flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900/85 p-4 transition hover:border-emerald-500/60 hover:bg-slate-900">
+            <div className="flex items-start justify-between gap-2">
+              <h2 className="text-sm font-bold text-slate-100 group-hover:text-emerald-300">{menu.title}</h2>
+              <span className="shrink-0 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">{menu.badge}</span>
             </div>
-            <ChevronRight className="w-5 h-5 text-slate-400 group-hover:text-teal-600 group-hover:translate-x-0.5 transition" />
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-300">{menu.subtitle}</p>
+            <span className="mt-3 text-[11px] font-semibold text-emerald-400">Buka modul →</span>
+          </Link>
+        ))}
+      </section>
+      <section className="space-y-3 rounded-2xl border border-emerald-700/40 bg-emerald-950/25 p-4">
+        <p className="text-[11px] font-bold tracking-wider text-emerald-400 uppercase">Penanda Bacaan Terakhir</p>
+        {lastRead ? (
+          <Link href={lastRead.anchorId ? `${lastRead.href}#${lastRead.anchorId}` : lastRead.href} className="block rounded-xl border border-emerald-600/30 bg-slate-900/80 p-3 transition hover:border-emerald-400">
+            <p className="text-sm font-bold text-white">{lastRead.title}</p>
+            {lastRead.subtitle && <p className="mt-0.5 text-xs text-slate-300">{lastRead.subtitle}</p>}
+          </Link>
+        ) : (
+          <p className="text-xs leading-relaxed text-emerald-100/90">Belum ada bacaan yang ditandai. Buka salah satu bab Tajwid, Makhorijul Huruf, atau Sifatul Huruf untuk menyimpan penanda otomatis.</p>
+        )}
+      </section>
+      <section className="space-y-3">
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => setTab("riwayat")} className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${tab === "riwayat" ? "bg-emerald-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`}>{`Riwayat (${history.length})`}</button>
+          <button type="button" onClick={() => setTab("tersimpan")} className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${tab === "tersimpan" ? "bg-emerald-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`}>{`Tersimpan (${bookmarks.length})`}</button>
+        </div>
+        {activeList.length > 0 ? (
+          <div className="space-y-2">
+            {activeList.map((entry) => (
+              <Link key={entry.id} href={entry.anchorId ? `${entry.href}#${entry.anchorId}` : entry.href} className="block rounded-xl border border-slate-800 bg-slate-900/80 px-3.5 py-2.5 text-xs text-slate-200 transition hover:border-slate-700">
+                <span className="font-bold text-emerald-300">{entry.title}</span>
+                {entry.subtitle ? ` — ${entry.subtitle}` : ""}
+              </Link>
+            ))}
           </div>
-        </Link>
-
-        {/* Bagian Modul Ibadah & Islami */}
-        <section className="space-y-3">
-          <div className="px-1">
-            <h2 className="text-base font-bold text-slate-800 dark:text-slate-100">
-              Fitur Islami
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Akses Al-Qur&apos;an, tahsin, doa harian, dan penunjuk arah Kiblat
-            </p>
+        ) : (
+          <div className="rounded-xl border border-slate-800 bg-slate-900/60 px-3.5 py-3 text-xs text-slate-400">
+            {tab === "riwayat" ? "Riwayat belajar offline masih kosong." : "Belum ada materi yang disimpan."}
           </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            {islamicMenus.map((menu) => {
-              const IconComponent = menu.icon;
-              return (
-                <Link
-                  key={menu.href}
-                  href={menu.href}
-                  className={`bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-4 rounded-2xl flex items-center gap-3.5 shadow-sm transition ${menu.borderHover}`}
-                >
-                  <div className={`p-3 rounded-xl shrink-0 ${menu.colorBg} ${menu.colorText}`}>
-                    <IconComponent className="w-6 h-6" />
-                  </div>
-                  <div className="space-y-1">
-                    <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100">
-                      {menu.title}
-                    </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                      {menu.description}
-                    </p>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-
-
-      </main>
+        )}
+      </section>
     </div>
   );
 }
